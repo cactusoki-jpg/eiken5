@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英検5級 Word Master</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', 'Hiragino Sans', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 10px; }
+.container { background: white; border-radius: 20px; padding: 25px; max-width: 500px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+h1 { text-align: center; color: #4a00e0; font-size: 1.4em; margin-bottom: 5px; }
+.subtitle { text-align: center; color: #888; font-size: 0.85em; margin-bottom: 20px; }
+
+/* カテゴリ選択 */
+.category-section { margin-bottom: 15px; }
+.category-section h3 { color: #333; font-size: 1em; margin-bottom: 10px; text-align: center; }
+.category-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 15px; }
+.cat-btn { padding: 12px; border: 2px solid #e0e0e0; border-radius: 12px; background: white; font-size: 0.95em; cursor: pointer; transition: all 0.2s; text-align: center; }
+.cat-btn:hover { border-color: #667eea; background: #f0f0ff; }
+.cat-btn.selected { border-color: #4a00e0; background: #ede7f6; font-weight: bold; }
+.cat-btn .cat-icon { font-size: 1.3em; display: block; margin-bottom: 3px; }
+.cat-btn .cat-count { font-size: 0.75em; color: #888; }
+
+/* 問題数選択 */
+.count-section { margin-bottom: 15px; }
+.count-section h3 { color: #333; font-size: 1em; margin-bottom: 10px; text-align: center; }
+.count-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.count-btn { padding: 10px 5px; border: 2px solid #e0e0e0; border-radius: 12px; background: white; font-size: 0.95em; cursor: pointer; transition: all 0.2s; text-align: center; font-weight: bold; }
+.count-btn:hover { border-color: #667eea; background: #f0f0ff; }
+.count-btn.selected { border-color: #ff6b6b; background: #fff0f0; color: #ff6b6b; }
+.count-btn .count-num { font-size: 1.2em; display: block; }
+.count-btn .count-label { font-size: 0.7em; color: #888; font-weight: normal; }
+
+.start-btn { width: 100%; padding: 15px; background: linear-gradient(135deg, #4a00e0, #8e2de2); color: white; border: none; border-radius: 12px; font-size: 1.15em; font-weight: bold; cursor: pointer; transition: transform 0.2s; }
+.start-btn:hover { transform: scale(1.02); }
+.start-btn:disabled { background: #ccc; transform: none; cursor: not-allowed; }
+
+/* クイズ画面 */
+.quiz-area { display: none; }
+.progress-container { margin-bottom: 15px; }
+.progress-bar { height: 10px; background: #e0e0e0; border-radius: 5px; overflow: hidden; margin-bottom: 5px; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, #4a00e0, #8e2de2); border-radius: 5px; transition: width 0.5s; width: 0%; }
+.progress-text { display: flex; justify-content: space-between; font-size: 0.8em; color: #888; }
+
+.word-card { text-align: center; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 16px; padding: 30px 20px; margin-bottom: 20px; color: white; position: relative; }
+.word-english { font-size: 2.2em; font-weight: bold; margin-bottom: 5px; }
+.word-pos { font-size: 0.85em; opacity: 0.8; background: rgba(255,255,255,0.2); display: inline-block; padding: 2px 12px; border-radius: 10px; }
+.sound-btn { position: absolute; top: 10px; right: 15px; background: rgba(255,255,255,0.25); border: none; color: white; font-size: 1.3em; border-radius: 50%; width: 40px; height: 40px; cursor: pointer; }
+
+.choices { display: grid; gap: 10px; margin-bottom: 15px; }
+.choice-btn { padding: 15px; border: 2px solid #e0e0e0; border-radius: 12px; background: white; font-size: 1.05em; cursor: pointer; transition: all 0.2s; text-align: left; }
+.choice-btn:hover { border-color: #667eea; background: #f8f8ff; }
+.choice-btn.correct { border-color: #4caf50; background: #e8f5e9; animation: pulse 0.5s; }
+.choice-btn.wrong { border-color: #f44336; background: #ffebee; animation: shake 0.5s; }
+@keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+
+.feedback { text-align: center; padding: 12px; border-radius: 10px; margin-bottom: 15px; font-weight: bold; font-size: 1.1em; display: none; }
+.feedback.show { display: block; }
+.feedback.correct { background: #e8f5e9; color: #2e7d32; }
+.feedback.wrong { background: #ffebee; color: #c62828; }
+.next-btn { width: 100%; padding: 12px; background: #667eea; color: white; border: none; border-radius: 10px; font-size: 1em; cursor: pointer; display: none; }
+
+/* 結果画面 */
+.result-area { display: none; text-align: center; }
+.result-score { font-size: 3em; font-weight: bold; color: #4a00e0; margin: 15px 0; }
+.result-msg { font-size: 1.2em; margin-bottom: 20px; }
+.result-stars { font-size: 2em; margin-bottom: 15px; }
+.result-btns { display: grid; gap: 10px; }
+.result-btns button { padding: 12px; border: none; border-radius: 10px; font-size: 1em; cursor: pointer; font-weight: bold; }
+.btn-retry { background: linear-gradient(135deg, #4a00e0, #8e2de2); color: white; }
+.btn-review { background: linear-gradient(135deg, #ff6b6b, #ee5a24); color: white; }
+.btn-home { background: #e0e0e0; color: #333; }
+
+/* 統計 */
+.stats { display: flex; justify-content: space-around; margin: 15px 0; padding: 10px; background: #f5f5f5; border-radius: 10px; font-size: 0.85em; }
+.stat-item { text-align: center; }
+.stat-num { font-size: 1.4em; font-weight: bold; color: #4a00e0; }
+</style>
+</head>
+<body>
+<div class="container">
+<!-- スタート画面 -->
+<div id="startScreen">
+<h1>🎯 英検5級 Word Master</h1>
+<p class="subtitle">2択クイズで単語をマスターしよう！</p>
+
+<div class="category-section">
+<h3>📂 カテゴリをえらぼう</h3>
+<div class="category-grid">
+<button class="cat-btn selected" data-cat="all" onclick="selectCat(this)">
+<span class="cat-icon">📚</span>すべて<br><span class="cat-count" id="countAll"></span>
+</button>
+<button class="cat-btn" data-cat="noun" onclick="selectCat(this)">
+<span class="cat-icon">🏷️</span>名詞<br><span class="cat-count" id="countNoun"></span>
+</button>
+<button class="cat-btn" data-cat="verb" onclick="selectCat(this)">
+<span class="cat-icon">🏃</span>動詞<br><span class="cat-count" id="countVerb"></span>
+</button>
+<button class="cat-btn" data-cat="adj" onclick="selectCat(this)">
+<span class="cat-icon">🌈</span>形容詞<br><span class="cat-count" id="countAdj"></span>
+</button>
+<button class="cat-btn" data-cat="other" onclick="selectCat(this)">
+<span class="cat-icon">🔤</span>その他<br><span class="cat-count" id="countOther"></span>
+</button>
+<button class="cat-btn" data-cat="review" onclick="selectCat(this)">
+<span class="cat-icon">🔄</span>復習<br><span class="cat-count" id="countReview">0語</span>
+</button>
+</div>
+</div>
+
+<div class="count-section">
+<h3>🔢 出題数をえらぼう</h3>
+<div class="count-grid">
+<button class="count-btn selected" data-count="10" onclick="selectCount(this)">
+<span class="count-num">10</span><span class="count-label">問</span>
+</button>
+<button class="count-btn" data-count="30" onclick="selectCount(this)">
+<span class="count-num">30</span><span class="count-label">問</span>
+</button>
+<button class="count-btn" data-count="50" onclick="selectCount(this)">
+<span class="count-num">50</span><span class="count-label">問</span>
+</button>
+<button class="count-btn" data-count="0" onclick="selectCount(this)">
+<span class="count-num">全</span><span class="count-label">問</span>
+</button>
+</div>
+</div>
+
+<button class="start-btn" onclick="startQuiz()">🚀 スタート！</button>
+</div>
+
+<!-- クイズ画面 -->
+<div id="quizScreen" class="quiz-area">
+<div class="progress-container">
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+<div class="progress-text">
+<span id="qNumber">1 / 10</span>
+<span id="scoreText">⭕ 0 ❌ 0</span>
+</div>
+</div>
+<div class="word-card">
+<button class="sound-btn" onclick="speak(currentWord)">🔊</button>
+<div class="word-english" id="wordEnglish">apple</div>
+<div class="word-pos" id="wordPos">名詞</div>
+</div>
+<div class="choices" id="choices"></div>
+<div class="feedback" id="feedback"></div>
+<button class="next-btn" id="nextBtn" onclick="nextQuestion()">次の問題 →</button>
+</div>
+
+<!-- 結果画面 -->
+<div id="resultScreen" class="result-area">
+<h2>📊 結果発表！</h2>
+<div class="result-stars" id="resultStars"></div>
+<div class="result-score" id="resultScore">8 / 10</div>
+<div class="result-msg" id="resultMsg">すごい！</div>
+<div class="stats">
+<div class="stat-item">⭕ 正解<br><span class="stat-num" id="statCorrect">0</span></div>
+<div class="stat-item">❌ 不正解<br><span class="stat-num" id="statWrong">0</span></div>
+<div class="stat-item">📈 正答率<br><span class="stat-num" id="statRate">0%</span></div>
+</div>
+<div class="result-btns">
+<button class="btn-retry" onclick="startQuiz()">🔄 もう一回チャレンジ</button>
+<button class="btn-review" id="reviewBtn" onclick="startReview()">📝 まちがえた単語を復習</button>
+<button class="btn-home" onclick="goHome()">🏠 ホームにもどる</button>
+</div>
+</div>
+</div>
+
+<script>
+// ===== 単語データ =====
+const words = [
+// 名詞
+{en:"apple",ja:"りんご",pos:"名詞",cat:"noun"},{en:"bag",ja:"かばん",pos:"名詞",cat:"noun"},
+{en:"ball",ja:"ボール",pos:"名詞",cat:"noun"},{en:"bed",ja:"ベッド",pos:"名詞",cat:"noun"},
+{en:"bird",ja:"鳥",pos:"名詞",cat:"noun"},{en:"bike",ja:"自転車",pos:"名詞",cat:"noun"},
+{en:"book",ja:"本",pos:"名詞",cat:"noun"},{en:"box",ja:"箱",pos:"名詞",cat:"noun"},
+{en:"boy",ja:"男の子",pos:"名詞",cat:"noun"},{en:"brother",ja:"兄・弟",pos:"名詞",cat:"noun"},
+{en:"bus",ja:"バス",pos:"名詞",cat:"noun"},{en:"cake",ja:"ケーキ",pos:"名詞",cat:"noun"},
+{en:"camera",ja:"カメラ",pos:"名詞",cat:"noun"},{en:"car",ja:"車",pos:"名詞",cat:"noun"},
+{en:"cat",ja:"ねこ",pos:"名詞",cat:"noun"},{en:"chair",ja:"いす",pos:"名詞",cat:"noun"},
+{en:"child",ja:"子ども",pos:"名詞",cat:"noun"},{en:"city",ja:"市・都市",pos:"名詞",cat:"noun"},
+{en:"class",ja:"授業",pos:"名詞",cat:"noun"},{en:"clock",ja:"時計",pos:"名詞",cat:"noun"},
+{en:"color",ja:"色",pos:"名詞",cat:"noun"},{en:"computer",ja:"コンピュータ",pos:"名詞",cat:"noun"},
+{en:"cook",ja:"料理人",pos:"名詞",cat:"noun"},{en:"country",ja:"国",pos:"名詞",cat:"noun"},
+{en:"cup",ja:"カップ",pos:"名詞",cat:"noun"},{en:"dad",ja:"お父さん",pos:"名詞",cat:"noun"},
+{en:"day",ja:"日",pos:"名詞",cat:"noun"},{en:"desk",ja:"机",pos:"名詞",cat:"noun"},
+{en:"dinner",ja:"夕食",pos:"名詞",cat:"noun"},{en:"doctor",ja:"医者",pos:"名詞",cat:"noun"},
+{en:"dog",ja:"犬",pos:"名詞",cat:"noun"},{en:"door",ja:"ドア",pos:"名詞",cat:"noun"},
+{en:"egg",ja:"たまご",pos:"名詞",cat:"noun"},{en:"evening",ja:"夕方",pos:"名詞",cat:"noun"},
+{en:"eye",ja:"目",pos:"名詞",cat:"noun"},{en:"family",ja:"家族",pos:"名詞",cat:"noun"},
+{en:"father",ja:"父",pos:"名詞",cat:"noun"},{en:"fish",ja:"魚",pos:"名詞",cat:"noun"},
+{en:"flower",ja:"花",pos:"名詞",cat:"noun"},{en:"food",ja:"食べ物",pos:"名詞",cat:"noun"},
+{en:"foot",ja:"足",pos:"名詞",cat:"noun"},{en:"friend",ja:"友だち",pos:"名詞",cat:"noun"},
+{en:"fruit",ja:"くだもの",pos:"名詞",cat:"noun"},{en:"game",ja:"ゲーム",pos:"名詞",cat:"noun"},
+{en:"garden",ja:"庭",pos:"名詞",cat:"noun"},{en:"girl",ja:"女の子",pos:"名詞",cat:"noun"},
+{en:"guitar",ja:"ギター",pos:"名詞",cat:"noun"},{en:"hand",ja:"手",pos:"名詞",cat:"noun"},
+{en:"home",ja:"家",pos:"名詞",cat:"noun"},{en:"homework",ja:"宿題",pos:"名詞",cat:"noun"},
+{en:"house",ja:"家・建物",pos:"名詞",cat:"noun"},{en:"juice",ja:"ジュース",pos:"名詞",cat:"noun"},
+{en:"kitchen",ja:"台所",pos:"名詞",cat:"noun"},{en:"letter",ja:"手紙",pos:"名詞",cat:"noun"},
+{en:"library",ja:"図書館",pos:"名詞",cat:"noun"},{en:"lunch",ja:"昼食",pos:"名詞",cat:"noun"},
+{en:"man",ja:"男の人",pos:"名詞",cat:"noun"},{en:"milk",ja:"牛乳",pos:"名詞",cat:"noun"},
+{en:"mom",ja:"お母さん",pos:"名詞",cat:"noun"},{en:"money",ja:"お金",pos:"名詞",cat:"noun"},
+{en:"month",ja:"月",pos:"名詞",cat:"noun"},{en:"morning",ja:"朝",pos:"名詞",cat:"noun"},
+{en:"mother",ja:"母",pos:"名詞",cat:"noun"},{en:"mouth",ja:"口",pos:"名詞",cat:"noun"},
+{en:"movie",ja:"映画",pos:"名詞",cat:"noun"},{en:"music",ja:"音楽",pos:"名詞",cat:"noun"},
+{en:"name",ja:"名前",pos:"名詞",cat:"noun"},{en:"newspaper",ja:"新聞",pos:"名詞",cat:"noun"},
+{en:"night",ja:"夜",pos:"名詞",cat:"noun"},{en:"notebook",ja:"ノート",pos:"名詞",cat:"noun"},
+{en:"number",ja:"数・番号",pos:"名詞",cat:"noun"},{en:"nurse",ja:"看護師",pos:"名詞",cat:"noun"},
+{en:"orange",ja:"オレンジ",pos:"名詞",cat:"noun"},{en:"park",ja:"公園",pos:"名詞",cat:"noun"},
+{en:"pencil",ja:"えんぴつ",pos:"名詞",cat:"noun"},{en:"pet",ja:"ペット",pos:"名詞",cat:"noun"},
+{en:"piano",ja:"ピアノ",pos:"名詞",cat:"noun"},{en:"picture",ja:"絵・写真",pos:"名詞",cat:"noun"},
+{en:"place",ja:"場所",pos:"名詞",cat:"noun"},{en:"rain",ja:"雨",pos:"名詞",cat:"noun"},
+{en:"restaurant",ja:"レストラン",pos:"名詞",cat:"noun"},{en:"rice",ja:"ごはん・米",pos:"名詞",cat:"noun"},
+{en:"room",ja:"部屋",pos:"名詞",cat:"noun"},{en:"school",ja:"学校",pos:"名詞",cat:"noun"},
+{en:"season",ja:"季節",pos:"名詞",cat:"noun"},{en:"shirt",ja:"シャツ",pos:"名詞",cat:"noun"},
+{en:"shop",ja:"店",pos:"名詞",cat:"noun"},{en:"sister",ja:"姉・妹",pos:"名詞",cat:"noun"},
+{en:"snow",ja:"雪",pos:"名詞",cat:"noun"},{en:"song",ja:"歌",pos:"名詞",cat:"noun"},
+{en:"sport",ja:"スポーツ",pos:"名詞",cat:"noun"},{en:"station",ja:"駅",pos:"名詞",cat:"noun"},
+{en:"store",ja:"店",pos:"名詞",cat:"noun"},{en:"story",ja:"物語",pos:"名詞",cat:"noun"},
+{en:"student",ja:"生徒",pos:"名詞",cat:"noun"},{en:"summer",ja:"夏",pos:"名詞",cat:"noun"},
+{en:"table",ja:"テーブル",pos:"名詞",cat:"noun"},{en:"teacher",ja:"先生",pos:"名詞",cat:"noun"},
+{en:"test",ja:"テスト",pos:"名詞",cat:"noun"},{en:"time",ja:"時間",pos:"名詞",cat:"noun"},
+{en:"town",ja:"町",pos:"名詞",cat:"noun"},{en:"train",ja:"電車",pos:"名詞",cat:"noun"},
+{en:"tree",ja:"木",pos:"名詞",cat:"noun"},{en:"water",ja:"水",pos:"名詞",cat:"noun"},
+{en:"weather",ja:"天気",pos:"名詞",cat:"noun"},{en:"week",ja:"週",pos:"名詞",cat:"noun"},
+{en:"window",ja:"窓",pos:"名詞",cat:"noun"},{en:"winter",ja:"冬",pos:"名詞",cat:"noun"},
+{en:"woman",ja:"女の人",pos:"名詞",cat:"noun"},{en:"word",ja:"単語",pos:"名詞",cat:"noun"},
+{en:"world",ja:"世界",pos:"名詞",cat:"noun"},{en:"year",ja:"年",pos:"名詞",cat:"noun"},
+// 動詞
+{en:"ask",ja:"たずねる",pos:"動詞",cat:"verb"},{en:"buy",ja:"買う",pos:"動詞",cat:"verb"},
+{en:"call",ja:"呼ぶ・電話する",pos:"動詞",cat:"verb"},{en:"clean",ja:"そうじする",pos:"動詞",cat:"verb"},
+{en:"close",ja:"閉める",pos:"動詞",cat:"verb"},{en:"come",ja:"来る",pos:"動詞",cat:"verb"},
+{en:"cook",ja:"料理する",pos:"動詞",cat:"verb"},{en:"dance",ja:"おどる",pos:"動詞",cat:"verb"},
+{en:"do",ja:"する",pos:"動詞",cat:"verb"},{en:"drink",ja:"飲む",pos:"動詞",cat:"verb"},
+{en:"eat",ja:"食べる",pos:"動詞",cat:"verb"},{en:"enjoy",ja:"楽しむ",pos:"動詞",cat:"verb"},
+{en:"find",ja:"見つける",pos:"動詞",cat:"verb"},{en:"get",ja:"手に入れる",pos:"動詞",cat:"verb"},
+{en:"give",ja:"あげる",pos:"動詞",cat:"verb"},{en:"go",ja:"行く",pos:"動詞",cat:"verb"},
+{en:"have",ja:"持っている",pos:"動詞",cat:"verb"},{en:"help",ja:"助ける",pos:"動詞",cat:"verb"},
+{en:"know",ja:"知っている",pos:"動詞",cat:"verb"},{en:"learn",ja:"学ぶ",pos:"動詞",cat:"verb"},
+{en:"like",ja:"好き",pos:"動詞",cat:"verb"},{en:"listen",ja:"聞く",pos:"動詞",cat:"verb"},
+{en:"live",ja:"住む",pos:"動詞",cat:"verb"},{en:"look",ja:"見る",pos:"動詞",cat:"verb"},
+{en:"love",ja:"大好き",pos:"動詞",cat:"verb"},{en:"make",ja:"作る",pos:"動詞",cat:"verb"},
+{en:"meet",ja:"会う",pos:"動詞",cat:"verb"},{en:"need",ja:"必要とする",pos:"動詞",cat:"verb"},
+{en:"open",ja:"開ける",pos:"動詞",cat:"verb"},{en:"play",ja:"遊ぶ・弾く",pos:"動詞",cat:"verb"},
+{en:"practice",ja:"練習する",pos:"動詞",cat:"verb"},{en:"put",ja:"置く",pos:"動詞",cat:"verb"},
+{en:"read",ja:"読む",pos:"動詞",cat:"verb"},{en:"ride",ja:"乗る",pos:"動詞",cat:"verb"},
+{en:"run",ja:"走る",pos:"動詞",cat:"verb"},{en:"say",ja:"言う",pos:"動詞",cat:"verb"},
+{en:"see",ja:"見える・会う",pos:"動詞",cat:"verb"},{en:"show",ja:"見せる",pos:"動詞",cat:"verb"},
+{en:"sing",ja:"歌う",pos:"動詞",cat:"verb"},{en:"sit",ja:"すわる",pos:"動詞",cat:"verb"},
+{en:"speak",ja:"話す",pos:"動詞",cat:"verb"},{en:"stand",ja:"立つ",pos:"動詞",cat:"verb"},
+{en:"start",ja:"始める",pos:"動詞",cat:"verb"},{en:"stop",ja:"止まる",pos:"動詞",cat:"verb"},
+{en:"study",ja:"勉強する",pos:"動詞",cat:"verb"},{en:"swim",ja:"泳ぐ",pos:"動詞",cat:"verb"},
+{en:"take",ja:"取る・連れていく",pos:"動詞",cat:"verb"},{en:"talk",ja:"話す",pos:"動詞",cat:"verb"},
+{en:"teach",ja:"教える",pos:"動詞",cat:"verb"},{en:"tell",ja:"伝える",pos:"動詞",cat:"verb"},
+{en:"think",ja:"思う・考える",pos:"動詞",cat:"verb"},{en:"try",ja:"やってみる",pos:"動詞",cat:"verb"},
+{en:"turn",ja:"曲がる",pos:"動詞",cat:"verb"},{en:"use",ja:"使う",pos:"動詞",cat:"verb"},
+{en:"visit",ja:"訪問する",pos:"動詞",cat:"verb"},{en:"wait",ja:"待つ",pos:"動詞",cat:"verb"},
+{en:"walk",ja:"歩く",pos:"動詞",cat:"verb"},{en:"want",ja:"ほしい",pos:"動詞",cat:"verb"},
+{en:"wash",ja:"洗う",pos:"動詞",cat:"verb"},{en:"watch",ja:"見る",pos:"動詞",cat:"verb"},
+{en:"work",ja:"働く",pos:"動詞",cat:"verb"},{en:"write",ja:"書く",pos:"動詞",cat:"verb"},
+// 形容詞
+{en:"big",ja:"大きい",pos:"形容詞",cat:"adj"},{en:"black",ja:"黒い",pos:"形容詞",cat:"adj"},
+{en:"blue",ja:"青い",pos:"形容詞",cat:"adj"},{en:"busy",ja:"忙しい",pos:"形容詞",cat:"adj"},
+{en:"clean",ja:"きれいな",pos:"形容詞",cat:"adj"},{en:"cold",ja:"寒い・冷たい",pos:"形容詞",cat:"adj"},
+{en:"cool",ja:"涼しい・かっこいい",pos:"形容詞",cat:"adj"},{en:"dark",ja:"暗い",pos:"形容詞",cat:"adj"},
+{en:"easy",ja:"かんたんな",pos:"形容詞",cat:"adj"},{en:"fast",ja:"速い",pos:"形容詞",cat:"adj"},
+{en:"fine",ja:"元気な",pos:"形容詞",cat:"adj"},{en:"free",ja:"自由な・無料の",pos:"形容詞",cat:"adj"},
+{en:"good",ja:"よい",pos:"形容詞",cat:"adj"},{en:"great",ja:"すばらしい",pos:"形容詞",cat:"adj"},
+{en:"green",ja:"緑の",pos:"形容詞",cat:"adj"},{en:"happy",ja:"幸せな",pos:"形容詞",cat:"adj"},
+{en:"hard",ja:"難しい・硬い",pos:"形容詞",cat:"adj"},{en:"high",ja:"高い",pos:"形容詞",cat:"adj"},
+{en:"hot",ja:"暑い・熱い",pos:"形容詞",cat:"adj"},{en:"hungry",ja:"おなかがすいた",pos:"形容詞",cat:"adj"},
+{en:"kind",ja:"親切な",pos:"形容詞",cat:"adj"},{en:"large",ja:"大きい",pos:"形容詞",cat:"adj"},
+{en:"little",ja:"小さい・少し",pos:"形容詞",cat:"adj"},{en:"long",ja:"長い",pos:"形容詞",cat:"adj"},
+{en:"much",ja:"たくさんの",pos:"形容詞",cat:"adj"},{en:"new",ja:"新しい",pos:"形容詞",cat:"adj"},
+{en:"nice",ja:"すてきな",pos:"形容詞",cat:"adj"},{en:"old",ja:"古い・年をとった",pos:"形容詞",cat:"adj"},
+{en:"popular",ja:"人気のある",pos:"形容詞",cat:"adj"},{en:"pretty",ja:"かわいい",pos:"形容詞",cat:"adj"},
+{en:"quiet",ja:"静かな",pos:"形容詞",cat:"adj"},{en:"rainy",ja:"雨の",pos:"形容詞",cat:"adj"},
+{en:"red",ja:"赤い",pos:"形容詞",cat:"adj"},{en:"right",ja:"正しい・右の",pos:"形容詞",cat:"adj"},
+{en:"sad",ja:"悲しい",pos:"形容詞",cat:"adj"},{en:"short",ja:"短い・低い",pos:"形容詞",cat:"adj"},
+{en:"small",ja:"小さい",pos:"形容詞",cat:"adj"},{en:"sorry",ja:"すまなく思う",pos:"形容詞",cat:"adj"},
+{en:"strong",ja:"強い",pos:"形容詞",cat:"adj"},{en:"sunny",ja:"晴れの",pos:"形容詞",cat:"adj"},
+{en:"tall",ja:"背が高い",pos:"形容詞",cat:"adj"},{en:"tired",ja:"つかれた",pos:"形容詞",cat:"adj"},
+{en:"warm",ja:"あたたかい",pos:"形容詞",cat:"adj"},{en:"white",ja:"白い",pos:"形容詞",cat:"adj"},
+{en:"wonderful",ja:"すばらしい",pos:"形容詞",cat:"adj"},{en:"wrong",ja:"まちがった",pos:"形容詞",cat:"adj"},
+{en:"yellow",ja:"黄色い",pos:"形容詞",cat:"adj"},{en:"young",ja:"若い",pos:"形容詞",cat:"adj"},
+// その他
+{en:"about",ja:"～について",pos:"前置詞",cat:"other"},{en:"after",ja:"～のあとに",pos:"前置詞",cat:"other"},
+{en:"again",ja:"もう一度",pos:"副詞",cat:"other"},{en:"always",ja:"いつも",pos:"副詞",cat:"other"},
+{en:"around",ja:"～のまわりに",pos:"前置詞",cat:"other"},{en:"before",ja:"～の前に",pos:"前置詞",cat:"other"},
+{en:"between",ja:"～の間に",pos:"前置詞",cat:"other"},{en:"during",ja:"～の間",pos:"前置詞",cat:"other"},
+{en:"every",ja:"毎～",pos:"形容詞",cat:"other"},{en:"here",ja:"ここに",pos:"副詞",cat:"other"},
+{en:"how",ja:"どのように",pos:"副詞",cat:"other"},{en:"just",ja:"ちょうど",pos:"副詞",cat:"other"},
+{en:"never",ja:"一度も～ない",pos:"副詞",cat:"other"},{en:"now",ja:"今",pos:"副詞",cat:"other"},
+{en:"often",ja:"よく",pos:"副詞",cat:"other"},{en:"only",ja:"～だけ",pos:"副詞",cat:"other"},
+{en:"really",ja:"本当に",pos:"副詞",cat:"other"},{en:"sometimes",ja:"ときどき",pos:"副詞",cat:"other"},
+{en:"soon",ja:"すぐに",pos:"副詞",cat:"other"},{en:"still",ja:"まだ",pos:"副詞",cat:"other"},
+{en:"then",ja:"そのとき・それから",pos:"副詞",cat:"other"},{en:"there",ja:"そこに",pos:"副詞",cat:"other"},
+{en:"today",ja:"今日",pos:"副詞",cat:"other"},{en:"together",ja:"いっしょに",pos:"副詞",cat:"other"},
+{en:"tomorrow",ja:"明日",pos:"副詞",cat:"other"},{en:"tonight",ja:"今夜",pos:"副詞",cat:"other"},
+{en:"under",ja:"～の下に",pos:"前置詞",cat:"other"},{en:"usually",ja:"ふつう・たいてい",pos:"副詞",cat:"other"},
+{en:"very",ja:"とても",pos:"副詞",cat:"other"},{en:"well",ja:"じょうずに",pos:"副詞",cat:"other"},
+{en:"when",ja:"いつ",pos:"副詞",cat:"other"},{en:"where",ja:"どこ",pos:"副詞",cat:"other"},
+{en:"why",ja:"なぜ",pos:"副詞",cat:"other"},{en:"with",ja:"～といっしょに",pos:"前置詞",cat:"other"},
+{en:"without",ja:"～なしで",pos:"前置詞",cat:"other"},{en:"yesterday",ja:"昨日",pos:"副詞",cat:"other"},
+{en:"yet",ja:"まだ",pos:"副詞",cat:"other"}
+];
+
+// ===== 変数 =====
+let selectedCat = "all";
+let selectedCount = 10;
+let quizWords = [];
+let currentIndex = 0;
+let correctCount = 0;
+let wrongCount = 0;
+let wrongList = [];
+let currentWord = "";
+let answered = false;
+
+// ===== 初期化 =====
+function init() {
+  document.getElementById("countAll").textContent = words.length + "語";
+  document.getElementById("countNoun").textContent = words.filter(w=>w.cat==="noun").length + "語";
+  document.getElementById("countVerb").textContent = words.filter(w=>w.cat==="verb").length + "語";
+  document.getElementById("countAdj").textContent = words.filter(w=>w.cat==="adj").length + "語";
+  document.getElementById("countOther").textContent = words.filter(w=>w.cat==="other").length + "語";
+  updateReviewCount();
+}
+
+function updateReviewCount() {
+  document.getElementById("countReview").textContent = wrongList.length + "語";
+}
+
+// ===== カテゴリ選択 =====
+function selectCat(btn) {
+  document.querySelectorAll(".cat-btn").forEach(b => b.classList.remove("selected"));
+  btn.classList.add("selected");
+  selectedCat = btn.dataset.cat;
+}
+
+// ===== 問題数選択 =====
+function selectCount(btn) {
+  document.querySelectorAll(".count-btn").forEach(b => b.classList.remove("selected"));
+  btn.classList.add("selected");
+  selectedCount = parseInt(btn.dataset.count);
+}
+
+// ===== クイズ開始 =====
+function startQuiz() {
+  let pool = [];
+  if (selectedCat === "all") pool = [...words];
+  else if (selectedCat === "review") pool = [...wrongList];
+  else pool = words.filter(w => w.cat === selectedCat);
+
+  if (pool.length < 2) { alert("単語が足りません（2語以上必要です）"); return; }
+
+  // シャッフル
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+
+  // 問題数を決定（0=全問）
+  let count = selectedCount === 0 ? pool.length : Math.min(selectedCount, pool.length);
+  quizWords = pool.slice(0, count);
+
+  currentIndex = 0;
+  correctCount = 0;
+  wrongCount = 0;
+  if (selectedCat !== "review") wrongList = [];
+
+  document.getElementById("startScreen").style.display = "none";
+  document.getElementById("resultScreen").style.display = "none";
+  document.getElementById("quizScreen").style.display = "block";
+
+  showQuestion();
+}
+
+// ===== 復習モード =====
+function startReview() {
+  if (wrongList.length < 2) { alert("復習する単語が2語以上必要です"); return; }
+  selectedCat = "review";
+  selectedCount = 0; // 全問
+  startQuiz();
+}
+
+// ===== 問題表示 =====
+function showQuestion() {
+  answered = false;
+  const q = quizWords[currentIndex];
+  currentWord = q.en;
+
+  // プログレス
+  const total = quizWords.length;
+  document.getElementById("progressFill").style.width = ((currentIndex) / total * 100) + "%";
+  document.getElementById("qNumber").textContent = (currentIndex + 1) + " / " + total;
+  document.getElementById("scoreText").textContent = "⭕ " + correctCount + "  ❌ " + wrongCount;
+
+  // 単語カード
+  document.getElementById("wordEnglish").textContent = q.en;
+  document.getElementById("wordPos").textContent = q.pos;
+
+  // 選択肢作成（2択）
+  const sameCat = words.filter(w => w.cat === q.cat && w.en !== q.en);
+  const otherWords = sameCat.length > 0 ? sameCat : words.filter(w => w.en !== q.en);
+  const wrongAnswer = otherWords[Math.floor(Math.random() * otherWords.length)];
+
+  const choices = [
+    { text: q.ja, correct: true },
+    { text: wrongAnswer.ja, correct: false }
+  ];
+  // シャッフル
+  if (Math.random() > 0.5) [choices[0], choices[1]] = [choices[1], choices[0]];
+
+  const container = document.getElementById("choices");
+  container.innerHTML = "";
+  choices.forEach((c, i) => {
+    const btn = document.createElement("button");
+    btn.className = "choice-btn";
+    btn.textContent = ["A", "B"][i] + ".  " + c.text;
+    btn.onclick = () => answer(btn, c.correct, q);
+    container.appendChild(btn);
+  });
+
+  // フィードバック非表示
+  document.getElementById("feedback").className = "feedback";
+  document.getElementById("feedback").style.display = "none";
+  document.getElementById("nextBtn").style.display = "none";
+
+  // 自動音声
+  speak(q.en);
+}
+
+// ===== 回答処理 =====
+function answer(btn, isCorrect, q) {
+  if (answered) return;
+  answered = true;
+
+  const feedback = document.getElementById("feedback");
+  const buttons = document.querySelectorAll(".choice-btn");
+
+  buttons.forEach(b => {
+    b.style.pointerEvents = "none";
+  });
+
+  if (isCorrect) {
+    btn.classList.add("correct");
+    correctCount++;
+    feedback.textContent = "⭕ 正解！ すごい！";
+    feedback.className = "feedback correct show";
+  } else {
+    btn.classList.add("wrong");
+    wrongCount++;
+    // 正解ボタンをハイライト
+    buttons.forEach(b => {
+      if (b.textContent.includes(q.ja)) b.classList.add("correct");
+    });
+    feedback.textContent = "❌ 残念… 正解は「" + q.ja + "」";
+    feedback.className = "feedback wrong show";
+    // 重複チェックして追加
+    if (!wrongList.find(w => w.en === q.en)) wrongList.push(q);
+  }
+
+  feedback.style.display = "block";
+  document.getElementById("scoreText").textContent = "⭕ " + correctCount + "  ❌ " + wrongCount;
+  document.getElementById("nextBtn").style.display = "block";
+}
+
+// ===== 次の問題 =====
+function nextQuestion() {
+  currentIndex++;
+  if (currentIndex >= quizWords.length) {
+    showResult();
+  } else {
+    showQuestion();
+  }
+}
+
+// ===== 結果画面 =====
+function showResult() {
+  const total = quizWords.length;
+  const rate = Math.round((correctCount / total) * 100);
+
+  document.getElementById("quizScreen").style.display = "none";
+  document.getElementById("resultScreen").style.display = "block";
+
+  document.getElementById("resultScore").textContent = correctCount + " / " + total;
+  document.getElementById("statCorrect").textContent = correctCount;
+  document.getElementById("statWrong").textContent = wrongCount;
+  document.getElementById("statRate").textContent = rate + "%";
+
+  // 星
+  let stars = "";
+  if (rate >= 90) stars = "⭐⭐⭐";
+  else if (rate >= 70) stars = "⭐⭐";
+  else if (rate >= 50) stars = "⭐";
+  else stars = "💪";
+  document.getElementById("resultStars").textContent = stars;
+
+  // メッセージ
+  let msg = "";
+  if (rate === 100) msg = "🎉 パーフェクト！天才！";
+  else if (rate >= 90) msg = "🎊 すばらしい！もう少しで完璧！";
+  else if (rate >= 70) msg = "👏 いい調子！この調子でがんばろう！";
+  else if (rate >= 50) msg = "😊 半分以上できたね！復習しよう！";
+  else msg = "📖 復習モードでもう一度やってみよう！";
+  document.getElementById("resultMsg").textContent = msg;
+
+  // 復習ボタン
+  document.getElementById("reviewBtn").style.display = wrongList.length >= 2 ? "block" : "none";
+  updateReviewCount();
+}
+
+// ===== ホームに戻る =====
+function goHome() {
+  document.getElementById("quizScreen").style.display = "none";
+  document.getElementById("resultScreen").style.display = "none";
+  document.getElementById("startScreen").style.display = "block";
+  updateReviewCount();
+}
+
+// ===== 音声 =====
+function speak(text) {
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US";
+    u.rate = 0.85;
+    window.speechSynthesis.speak(u);
+  }
+}
+
+// ===== 起動 =====
+init();
+</script>
+</body>
+</html>
